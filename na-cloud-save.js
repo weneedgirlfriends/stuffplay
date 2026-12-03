@@ -5,7 +5,7 @@ const pathParts = location.pathname.split("/").filter(Boolean);
 const gameIndex = pathParts.indexOf("stuffplay");
 const gameId = gameIndex >= 0 ? pathParts[gameIndex + 1] : "";
 const backend = createClient();
-const blocked = /^(carsongames_supabase_auth|nastuff_|cg-|chat-|theme|deviceban|device_ban|supabase|sb-|selenite\\.|instance$|cdn$|tab$|ga$|discordicon$|blockclose$|tabdisguise$|customtheme$)/i;
+const blocked = /^(carsongames_supabase_auth|nastuff_|cg-|chat-|theme|deviceban|device_ban|supabase|sb-|selenite\.|instance$|cdn$|tab$|ga$|discordicon$|blockclose$|tabdisguise$|customtheme$)/i;
 const cache = /(cache|cached|asset|blob|wasm|image|thumbnail|resource|offline|service.?worker|game.?file)/i;
 let ready = false;
 let saving = false;
