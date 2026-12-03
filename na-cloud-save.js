@@ -22,10 +22,6 @@ async function start() {
   const user = userResult && userResult.user;
   if (userError || !user) return;
 
-  const { data: profile, error: profileError } = await backend.from("users")
-    .select("rank").eq("id", user.id).single();
-  if (profileError || String(profile?.rank || "").toLowerCase() !== "premium") return;
-
   let rowResult = await backend.from("game_saves").select("saves")
     .eq("user_id", user.id).maybeSingle();
   if (rowResult.error) {
