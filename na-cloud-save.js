@@ -13,7 +13,7 @@ let failedOnce = false;
 
 function validKey(key) {
   return typeof key === "string" && key.length > 0 && key.length <= 500 &&
-    !blocked.test(key) && !cache.test(key);
+    !blocked.test(key) && !cache.test(key) && !/(supabase|auth|token|session|analytics|impression)/i.test(key);
 }
 
 async function start() {
