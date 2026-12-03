@@ -2,7 +2,7 @@
   if (window.__NA_GAME_SAVE_TRACKER__) return;
   var dirty = new Set();
   var suspended = 0;
-  var blocked = /^(carsongames_supabase_auth|nastuff_|cg-|chat-|theme|deviceban|device_ban|supabase|sb-|selenite\\.|instance$|cdn$|tab$|ga$|discordicon$|blockclose$|tabdisguise$|customtheme$)/i;
+  var blocked = /^(carsongames_supabase_auth|nastuff_|cg-|chat-|theme|deviceban|device_ban|supabase|sb-|selenite\.|instance$|cdn$|tab$|ga$|discordicon$|blockclose$|tabdisguise$|customtheme$)/i;
   var cache = /(cache|cached|asset|blob|wasm|image|thumbnail|resource|offline|service.?worker|game.?file)/i;
   function valid(key) {
     return typeof key === "string" && key.length > 0 && key.length <= 500 &&
