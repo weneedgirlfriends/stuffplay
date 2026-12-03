@@ -6,7 +6,7 @@
   var cache = /(cache|cached|asset|blob|wasm|image|thumbnail|resource|offline|service.?worker|game.?file)/i;
   function valid(key) {
     return typeof key === "string" && key.length > 0 && key.length <= 500 &&
-      !blocked.test(key) && !cache.test(key);
+      !blocked.test(key) && !cache.test(key) && !/(supabase|auth|token|session|analytics|impression)/i.test(key);
   }
   var proto = Storage.prototype;
   var originalGet = proto.getItem;
