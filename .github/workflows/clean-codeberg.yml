@@ -1,7 +1,10 @@
-name: Clean history and publish to Codeberg
+name: Publish clean snapshot to Codeberg
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -9,43 +12,50 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 180
     steps:
-      - name: Check out current files only
+      - name: Check out latest files without history
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
+          lfs: true
 
-      - name: Create a fresh one-commit history
+      - name: Create and publish a clean snapshot
         env:
           CODEBERG_USERNAME: ${{ secrets.CODEBERG_USERNAME }}
           CODEBERG_TOKEN: ${{ secrets.CODEBERG_TOKEN }}
+          GIT_TERMINAL_PROMPT: "0"
         run: |
+          set -euo pipefail
           if [ -z "$CODEBERG_USERNAME" ] || [ -z "$CODEBERG_TOKEN" ]; then
-            echo "Add CODEBERG_USERNAME and CODEBERG_TOKEN in GitHub Actions secrets first."
+            echo "::error::Add CODEBERG_USERNAME and CODEBERG_TOKEN in GitHub Actions repository secrets."
             exit 1
           fi
 
           git config user.name "Codeberg Clean Import"
           git config user.email "actions@github.com"
-
-          git checkout --orphan clean-pages
+          git checkout --orphan clean-snapshot
           git add --all
-          git commit -m "Fresh import without old Git history"
+          git commit -m "Current site snapshot (clean history)"
 
           git remote add codeberg "https://${CODEBERG_USERNAME}:${CODEBERG_TOKEN}@codeberg.org/${CODEBERG_USERNAME}/stuffplay.git"
 
-          # Replace the old history on main, then publish the same clean snapshot on pages.
-          git push --force codeberg HEAD:main
-          git push --force codeberg HEAD:pages
+          echo "Pushing clean snapshot to Codeberg main..."
+          git push --force codeberg HEAD:refs/heads/main
 
-          # Remove other imported refs that could keep the old history alive.
-          git ls-remote --heads codeberg | awk '{print $2}' | while read ref; do
+          echo "Publishing the same snapshot to Codeberg pages..."
+          git push --force codeberg HEAD:refs/heads/pages
+
+          echo "Removing other branches and tags that could retain old history..."
+          git ls-remote --heads codeberg | awk '{print $2}' | while read -r ref; do
             branch="${ref#refs/heads/}"
             if [ "$branch" != "main" ] && [ "$branch" != "pages" ]; then
               git push codeberg --delete "$branch"
             fi
           done
 
-          git ls-remote --tags codeberg | awk '$2 ~ /^refs\/tags\// && $2 !~ /\^\{\}$/ {sub("refs/tags/", "", $2); print $2}' | while read tag; do
+          git ls-remote --tags codeberg | awk '$2 ~ /^refs\/tags\// && $2 !~ /\^\{\}$/ {sub("refs/tags/", "", $2); print $2}' | while read -r tag; do
             git push codeberg --delete "refs/tags/$tag"
           done
+
+          echo "Done. Codeberg now has a fresh snapshot on main and pages."
