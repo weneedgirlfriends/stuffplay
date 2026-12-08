@@ -1,0 +1,39 @@
+name: Clean history and publish to Codeberg
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out current files only
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Create a fresh one-commit history
+        env:
+          CODEBERG_USERNAME: ${{ secrets.CODEBERG_USERNAME }}
+          CODEBERG_TOKEN: ${{ secrets.CODEBERG_TOKEN }}
+        run: |
+          if [ -z "$CODEBERG_USERNAME" ] || [ -z "$CODEBERG_TOKEN" ]; then
+            echo "Add CODEBERG_USERNAME and CODEBERG_TOKEN in GitHub Actions secrets first."
+            exit 1
+          fi
+
+          git config user.name "Codeberg Clean Import"
+          git config user.email "actions@github.com"
+
+          git checkout --orphan clean-pages
+          git add --all
+          git commit -m "Fresh import without old Git history"
+
+          git remote add codeberg "https://${CODEBERG_USERNAME}:${CODEBERG_TOKEN}@codeberg.org/${CODEBERG_USERNAME}/stuffplay.git"
+
+          # Replace the old history on main, then publish the same clean snapshot on pages.
+          git push --force codeberg HEAD:main
+          git push --force codeberg HEAD:pages
