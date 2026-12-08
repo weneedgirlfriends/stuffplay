@@ -37,3 +37,15 @@ jobs:
           # Replace the old history on main, then publish the same clean snapshot on pages.
           git push --force codeberg HEAD:main
           git push --force codeberg HEAD:pages
+
+          # Remove other imported refs that could keep the old history alive.
+          git ls-remote --heads codeberg | awk '{print $2}' | while read ref; do
+            branch="${ref#refs/heads/}"
+            if [ "$branch" != "main" ] && [ "$branch" != "pages" ]; then
+              git push codeberg --delete "$branch"
+            fi
+          done
+
+          git ls-remote --tags codeberg | awk '$2 ~ /^refs\/tags\// && $2 !~ /\^\{\}$/ {sub("refs/tags/", "", $2); print $2}' | while read tag; do
+            git push codeberg --delete "refs/tags/$tag"
+          done
