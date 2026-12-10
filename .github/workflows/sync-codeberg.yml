@@ -35,4 +35,4 @@ jobs:
           git -c user.name="GitHub Actions" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Latest snapshot from GitHub ${GITHUB_SHA}"
 
           AUTH="$(printf '%s:%s' "$CODEBERG_USERNAME" "$CODEBERG_TOKEN" | base64 -w0)"
-          git -c http.extraheader="AUTHORIZATION: basic $AUTH" push --force "https://codeberg.org/stillnogirlfriend/stuffplay.git" HEAD:refs/heads/main HEAD:refs/heads/pages
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" push --force "https://codeberg.org/stillnogirlfriend/stuffplay.git" HEAD:refs/heads/main
