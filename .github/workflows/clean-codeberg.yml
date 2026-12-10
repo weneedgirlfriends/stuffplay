@@ -41,8 +41,9 @@ jobs:
 
           AUTH="$(printf '%s:%s' "$CODEBERG_USERNAME" "$CODEBERG_TOKEN" | base64 -w0)"
           REMOTE="https://codeberg.org/$CODEBERG_USERNAME/stuffplay.git"
-          git -c http.extraheader="AUTHORIZATION: basic $AUTH" push --force "$REMOTE" HEAD:refs/heads/main
-          git -c http.extraheader="AUTHORIZATION: basic $AUTH" push --force "$REMOTE" HEAD:refs/heads/pages
+
+          echo "Publishing the same clean snapshot to main and pages in one push..."
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" push --force "$REMOTE" HEAD:refs/heads/main HEAD:refs/heads/pages
 
           echo "Removing other branches and tags that could retain old history..."
           git -c http.extraheader="AUTHORIZATION: basic $AUTH" ls-remote --heads "$REMOTE" |
