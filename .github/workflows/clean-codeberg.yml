@@ -1,13 +1,16 @@
 name: Publish clean snapshot to Codeberg
 
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: codeberg-snapshot-stuffplay
+  cancel-in-progress: false
 
 jobs:
   publish:
@@ -27,10 +30,8 @@ jobs:
           GIT_TERMINAL_PROMPT: "0"
         run: |
           set -euo pipefail
-          if [ -z "$CODEBERG_USERNAME" ] || [ -z "$CODEBERG_TOKEN" ]; then
-            echo "::error::Add CODEBERG_USERNAME and CODEBERG_TOKEN in GitHub Actions repository secrets."
-            exit 1
-          fi
+          test -n "$CODEBERG_USERNAME" || { echo "::error::Missing CODEBERG_USERNAME secret"; exit 1; }
+          test -n "$CODEBERG_TOKEN" || { echo "::error::Missing CODEBERG_TOKEN secret"; exit 1; }
 
           git config user.name "Codeberg Clean Import"
           git config user.email "actions@github.com"
@@ -38,24 +39,24 @@ jobs:
           git add --all
           git commit -m "Current site snapshot (clean history)"
 
-          git remote add codeberg "https://${CODEBERG_USERNAME}:${CODEBERG_TOKEN}@codeberg.org/${CODEBERG_USERNAME}/stuffplay.git"
-
-          echo "Pushing clean snapshot to Codeberg main..."
-          git push --force codeberg HEAD:refs/heads/main
-
-          echo "Publishing the same snapshot to Codeberg pages..."
-          git push --force codeberg HEAD:refs/heads/pages
+          AUTH="$(printf '%s:%s' "$CODEBERG_USERNAME" "$CODEBERG_TOKEN" | base64 -w0)"
+          REMOTE="https://codeberg.org/$CODEBERG_USERNAME/stuffplay.git"
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" push --force "$REMOTE" HEAD:refs/heads/main
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" push --force "$REMOTE" HEAD:refs/heads/pages
 
           echo "Removing other branches and tags that could retain old history..."
-          git ls-remote --heads codeberg | awk '{print $2}' | while read -r ref; do
-            branch="${ref#refs/heads/}"
-            if [ "$branch" != "main" ] && [ "$branch" != "pages" ]; then
-              git push codeberg --delete "$branch"
-            fi
-          done
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" ls-remote --heads "$REMOTE" |
+            awk '{print $2}' | while read -r ref; do
+              branch="${ref#refs/heads/}"
+              if [ "$branch" != "main" ] && [ "$branch" != "pages" ]; then
+                git -c http.extraheader="AUTHORIZATION: basic $AUTH" push "$REMOTE" --delete "$branch"
+              fi
+            done
 
-          git ls-remote --tags codeberg | awk '$2 ~ /^refs\/tags\// && $2 !~ /\^\{\}$/ {sub("refs/tags/", "", $2); print $2}' | while read -r tag; do
-            git push codeberg --delete "refs/tags/$tag"
-          done
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" ls-remote --tags "$REMOTE" |
+            awk '$2 ~ /^refs\/tags\// && $2 !~ /\^\{\}$/ {sub("refs/tags/", "", $2); print $2}' |
+            while read -r tag; do
+              git -c http.extraheader="AUTHORIZATION: basic $AUTH" push "$REMOTE" --delete "refs/tags/$tag"
+            done
 
-          echo "Done. Codeberg now has a fresh snapshot on main and pages."
+          echo "Done. Codeberg has the latest clean snapshot on main and pages."
